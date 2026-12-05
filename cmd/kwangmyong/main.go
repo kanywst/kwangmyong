@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"runtime/debug"
 	"slices"
@@ -48,7 +49,7 @@ var helpSections = []struct {
 		{"scan [path]", "files, file names, commit and tag metadata"},
 		{"scan --history [path]", "plus every deleted blob still in history"},
 		{"scan --staged", "only what the next commit adds"},
-		{"github <owner>[/repo]", "issues, PRs, comments, reviews, releases, discussions, gists"},
+		{"github <owner>[/repo]", "issues, PRs, comments, reviews, releases, discussions, wikis, gists"},
 	}},
 	{"CLEANUP", []helpLine{
 		{"plan [path]", "draft a git filter-repo rewrite and a checklist"},
@@ -483,13 +484,14 @@ func finish(stdout io.Writer, format string, st report.Style, strict bool, findi
 func cmdGitHub(args []string, stdout, stderr io.Writer) (int, error) {
 	fs := flag.NewFlagSet("github", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	usageFor(fs, stderr, "github [flags] <owner>[/repo]", "Sweep what git filter-repo cannot reach: issues, PRs, comments, reviews,\nreleases, discussions, gists and repository metadata on GitHub.")
+	usageFor(fs, stderr, "github [flags] <owner>[/repo]", "Sweep what git filter-repo cannot reach: issues, PRs, comments, reviews,\nreleases, discussions, wikis, gists and repository metadata on GitHub.")
 	var c common
 	c.register(fs)
 	forks := fs.Bool("forks", false, "include forks")
 	archived := fs.Bool("archived", true, "include archived repositories")
 	reviews := fs.Bool("reviews", true, "scan pull request review bodies (one request per PR)")
 	discussions := fs.Bool("discussions", true, "scan discussions, their comments and replies")
+	wikis := fs.Bool("wikis", true, "clone and scan each wiki, its history included")
 	gists := fs.Bool("gists", true, "scan the owner's gists")
 	format := fs.String("format", "text", "output format: text, json or sarif (sarif is always masked)")
 	reveal := fs.Bool("reveal", false, "print raw matched values (local terminal only)")
@@ -513,10 +515,13 @@ func cmdGitHub(args []string, stdout, stderr io.Writer) (int, error) {
 	if err != nil {
 		return 2, err
 	}
+	// Ctrl-C cancels the sweep so cloned wikis are removed on the way out.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
 	s := &github.Scanner{C: client, M: m}
 	gopt := github.Options{
 		Owner: owner, Repo: repo, IncludeForks: *forks, IncludeArchived: *archived,
-		Reviews: *reviews, Discussions: *discussions, Gists: *gists, Handles: id.Logins,
+		Reviews: *reviews, Discussions: *discussions, Wikis: *wikis, Gists: *gists, Handles: id.Logins,
 	}
 	meta := report.Meta{Target: "github.com/" + fs.Arg(0), Looked: looked(id)}
 	if *format == "text" && interactive(stdout, *noTUI) {
@@ -525,7 +530,7 @@ func cmdGitHub(args []string, stdout, stderr io.Writer) (int, error) {
 			Sweep: func(progress func(scan.Stats)) ([]scan.Finding, scan.Stats, error) {
 				o := gopt
 				o.Progress = func(done, _ int) { progress(scan.Stats{Repos: done}) }
-				fs, err := s.Run(context.Background(), o)
+				fs, err := s.Run(ctx, o)
 				return fs, scan.Stats{}, err
 			},
 		})
@@ -549,7 +554,7 @@ func cmdGitHub(args []string, stdout, stderr io.Writer) (int, error) {
 		}
 	}
 	gopt.Progress = progress
-	findings, err := s.Run(context.Background(), gopt)
+	findings, err := s.Run(ctx, gopt)
 	if progress != nil {
 		fmt.Fprint(stderr, "\r\x1b[K")
 	}

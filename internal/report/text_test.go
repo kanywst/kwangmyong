@@ -230,6 +230,21 @@ func TestPendingIdentityIsNotHistory(t *testing.T) {
 	}
 }
 
+func TestWikiFindingsNeedARewrite(t *testing.T) {
+	f := scan.Finding{RuleID: "identity.email", Severity: "high", Surface: "github", Location: "acme/app.wiki Home.md", Field: "wiki.file", Line: 3, Count: 1, Value: "taro@example.com", Redacted: rules.Redact("taro@example.com")}
+	if k := KindOf(f); k != KindWiki {
+		t.Fatalf("kind %d, want KindWiki", k)
+	}
+	out := renderMeta(t, []scan.Finding{f}, Meta{Target: "github.com/acme"}, Style{})
+	if !strings.Contains(out, "in GitHub wikis") || !strings.Contains(out, "filter-repo") || strings.Contains(out, "does not reach") {
+		t.Errorf("a wiki page was treated as an issue body:\n%s", out)
+	}
+	f.Field = "issue.body"
+	if k := KindOf(f); k != KindRemote {
+		t.Errorf("issue body kind %d, want KindRemote", k)
+	}
+}
+
 func TestShortValuesDoNotEatWords(t *testing.T) {
 	fs := matchAll(t, identity.Identity{Logins: []string{"om"}}, scan.SurfaceFile, "a", "cd /Users/om/src # commit from home")
 	if len(fs) == 0 {

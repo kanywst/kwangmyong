@@ -66,6 +66,7 @@ const (
 	KindHistory
 	KindRemote
 	KindIdentity
+	KindWiki
 )
 
 // KindOf classifies a finding by what fixing it takes.
@@ -110,6 +111,8 @@ func Fix(k Kind, target string) string {
 		return "Edit or delete it on GitHub. A history rewrite does not reach it."
 	case KindIdentity:
 		return "Commit as your GitHub noreply address and a public handle."
+	case KindWiki:
+		return "A wiki keeps every revision, so editing the page is not enough: clone <repo>.wiki.git, rewrite it with git filter-repo and force-push."
 	}
 	return ""
 }
