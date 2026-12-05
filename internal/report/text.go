@@ -121,6 +121,7 @@ const (
 	fixHistory            // needs a history rewrite
 	fixRemote             // lives on GitHub or in a command
 	fixIdent              // the identity git will commit with
+	fixWiki               // on GitHub, but in the wiki's git history
 	nFix
 )
 
@@ -133,6 +134,9 @@ func fixOf(f scan.Finding) fix {
 		return fixFile
 	case scan.SurfaceHistory, scan.SurfaceCommit, scan.SurfaceTag:
 		return fixHistory
+	}
+	if strings.HasPrefix(f.Field, "wiki.") {
+		return fixWiki
 	}
 	return fixRemote
 }
@@ -449,6 +453,9 @@ func (s Style) verdict(b *strings.Builder, fs []scan.Finding, places int, meta M
 		if n := byFix[fixRemote]; n > 0 {
 			parts = append(parts, fmt.Sprintf("%d already out on GitHub", n))
 		}
+		if n := byFix[fixWiki]; n > 0 {
+			parts = append(parts, fmt.Sprintf("%d in GitHub wikis", n))
+		}
 		if n := byFix[fixIdent]; n > 0 {
 			parts = append(parts, fmt.Sprintf("%d in the identity you commit with", n))
 		}
@@ -492,7 +499,7 @@ func (s Style) threat(fs []scan.Finding) string {
 			continue
 		}
 		kinds[f.RuleID] = true
-		past = past || fixOf(f) == fixHistory
+		past = past || fixOf(f) == fixHistory || fixOf(f) == fixWiki
 	}
 	n := len(kinds)
 	if past {
@@ -532,6 +539,8 @@ func hint(byFix [nFix]int, target string) string {
 		return "kwangmyong plan " + target + "  drafts the history rewrite for you to review"
 	case byFix[fixFile] > 0:
 		return "fix the lines above · kwangmyong hook pre-commit guards the next one"
+	case byFix[fixWiki] > 0:
+		return "a wiki keeps every revision · clone <repo>.wiki.git, rewrite it with git filter-repo and force-push"
 	case byFix[fixRemote] > 0:
 		return "edit or delete those on GitHub · a history rewrite does not reach them"
 	}
