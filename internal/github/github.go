@@ -1,5 +1,6 @@
 // Package github scans issues, pull requests, comments, reviews, releases,
-// discussions, gists and repository metadata, and checks former usernames.
+// discussions, wikis, gists and repository metadata, and checks former
+// usernames.
 package github
 
 import (
@@ -204,6 +205,7 @@ type Options struct {
 	IncludeArchived bool
 	Reviews         bool     // one extra request per pull request
 	Discussions     bool     // GraphQL; only repositories with discussions enabled
+	Wikis           bool     // git clone of each wiki that is turned on
 	Gists           bool     // the owner's gists (secret ones too when it is you)
 	Handles         []string // former usernames to check for takeover
 	Concurrency     int
@@ -228,6 +230,7 @@ type repo struct {
 	Archived    bool     `json:"archived"`
 	HasIssues   bool     `json:"has_issues"`
 	HasDiscuss  bool     `json:"has_discussions"`
+	HasWiki     bool     `json:"has_wiki"`
 }
 
 type issue struct {
@@ -425,6 +428,11 @@ func (s *Scanner) repo(ctx context.Context, r repo, opt Options) error {
 	}
 	if opt.Discussions && r.HasDiscuss {
 		if err := s.discussions(ctx, r.FullName); err != nil && !gone(err) {
+			return err
+		}
+	}
+	if opt.Wikis && r.HasWiki {
+		if err := s.wiki(ctx, r.FullName); err != nil && !errors.Is(err, errNoWiki) {
 			return err
 		}
 	}
