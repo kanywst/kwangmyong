@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"runtime/debug"
 	"slices"
@@ -514,6 +515,9 @@ func cmdGitHub(args []string, stdout, stderr io.Writer) (int, error) {
 	if err != nil {
 		return 2, err
 	}
+	// Ctrl-C cancels the sweep so cloned wikis are removed on the way out.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
 	s := &github.Scanner{C: client, M: m}
 	gopt := github.Options{
 		Owner: owner, Repo: repo, IncludeForks: *forks, IncludeArchived: *archived,
@@ -526,7 +530,7 @@ func cmdGitHub(args []string, stdout, stderr io.Writer) (int, error) {
 			Sweep: func(progress func(scan.Stats)) ([]scan.Finding, scan.Stats, error) {
 				o := gopt
 				o.Progress = func(done, _ int) { progress(scan.Stats{Repos: done}) }
-				fs, err := s.Run(context.Background(), o)
+				fs, err := s.Run(ctx, o)
 				return fs, scan.Stats{}, err
 			},
 		})
@@ -550,7 +554,7 @@ func cmdGitHub(args []string, stdout, stderr io.Writer) (int, error) {
 		}
 	}
 	gopt.Progress = progress
-	findings, err := s.Run(context.Background(), gopt)
+	findings, err := s.Run(ctx, gopt)
 	if progress != nil {
 		fmt.Fprint(stderr, "\r\x1b[K")
 	}
