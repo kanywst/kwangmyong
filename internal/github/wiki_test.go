@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/cgi" //nolint:gosec // serves git http-backend to the test, not to the network
 	"net/http/httptest"
@@ -43,6 +44,58 @@ func gitIn(t *testing.T, dir string, args ...string) {
 	}
 }
 
+func TestRepoNotFound(t *testing.T) {
+	for msg, want := range map[string]bool{
+		"remote: Repository not found.\nfatal: repository 'https://github.com/a/b.wiki.git/' not found":  true,
+		"fatal: repository 'http://127.0.0.1:1/a/b.wiki.git/' not found":                                 true,
+		"warning: templates not found in /nope\nfatal: unable to access 'https://x/': Could not connect": false,
+		"fatal: unable to access 'https://x/': The requested URL returned error: 302":                    false,
+	} {
+		if got := repoNotFound.MatchString(msg); got != want {
+			t.Errorf("%q: got %v", msg, got)
+		}
+	}
+}
+
+func TestUnreachableWikiIsNotEmpty(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not found")
+	}
+	// A missing template dir makes git warn "templates not found".
+	t.Setenv("GIT_TEMPLATE_DIR", filepath.Join(t.TempDir(), "nope"))
+	srv := httptest.NewServer(http.NotFoundHandler())
+	base := srv.URL
+	srv.Close() // nothing listens there now
+	s := &Scanner{C: &Client{Base: base, token: "tok"}}
+	if err := s.wiki(context.Background(), "acme/app"); err == nil || errors.Is(err, errNoWiki) {
+		t.Errorf("a connection failure was taken for an empty wiki: %v", err)
+	}
+}
+
+func TestWikiCloneDoesNotFollowRedirects(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not found")
+	}
+	var leaked []string
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		leaked = append(leaked, r.Method+" "+r.URL.Path+" "+r.Header.Get("Authorization"))
+		http.NotFound(w, r)
+	}))
+	t.Cleanup(other.Close)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, other.URL+r.URL.RequestURI(), http.StatusFound) //nolint:gosec // the redirect is the test
+	}))
+	t.Cleanup(srv.Close)
+	s := &Scanner{C: &Client{HTTP: srv.Client(), Base: srv.URL, token: "tok"}}
+	err := s.wiki(context.Background(), "acme/moved")
+	if err == nil || errors.Is(err, errNoWiki) {
+		t.Errorf("a redirect should stop the sweep: %v", err)
+	}
+	if len(leaked) != 0 {
+		t.Errorf("the clone followed the redirect: %v", leaked)
+	}
+}
+
 // wikiRepo serves root/acme/app.wiki.git over smart HTTP: a page that
 // names a home path, a page deleted since, and one commit by Taro Yamada.
 func wikiRepo(t *testing.T) string {
@@ -64,6 +117,14 @@ func wikiRepo(t *testing.T) string {
 	gitIn(t, work, "commit", "-q", "-m", "init")
 	gitIn(t, work, "rm", "-q", "Notes.md")
 	gitIn(t, work, "commit", "-q", "-m", "drop notes")
+	// A commit only a tag still reaches.
+	gitIn(t, work, "switch", "-q", "-c", "old")
+	write("Old.md", "by tyamada\n")
+	gitIn(t, work, "add", "Old.md")
+	gitIn(t, work, "commit", "-q", "-m", "old")
+	gitIn(t, work, "tag", "v1")
+	gitIn(t, work, "switch", "-q", "master")
+	gitIn(t, work, "branch", "-q", "-D", "old")
 	gitIn(t, root, "clone", "-q", "--bare", work, filepath.Join(root, "acme", "app.wiki.git"))
 	return root
 }
@@ -138,6 +199,7 @@ func TestScanWikis(t *testing.T) {
 	for _, want := range []string{
 		"wiki.file acme/app.wiki Home.md",
 		"wiki.history acme/app.wiki Notes.md@",
+		"wiki.history acme/app.wiki Old.md@",
 		"wiki.author.name acme/app.wiki commit ",
 		"wiki.author.email acme/app.wiki commit ",
 	} {
