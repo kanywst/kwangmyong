@@ -174,7 +174,7 @@ func IsNoreply(email string) bool {
 var placeholderLogins = map[string]bool{
 	"admin": true, "administrator": true, "app": true, "bob": true, "alice": true,
 	"build": true, "builder": true, "ci": true, "circleci": true, "default": true,
-	"dev": true, "developer": true, "ec2-user": true, "example": true, "foo": true,
+	"dependabot": true, "dev": true, "developer": true, "ec2-user": true, "example": true, "foo": true,
 	"bar": true, "guest": true, "jane": true, "jenkins": true, "john": true,
 	"linuxbrew": true, "me": true, "name": true, "node": true, "public": true,
 	"root": true, "runner": true, "runneradmin": true, "shared": true, "travis": true,

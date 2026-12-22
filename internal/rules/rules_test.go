@@ -26,7 +26,7 @@ func ids(ms []Match) []string {
 
 func TestGenericHomePath(t *testing.T) {
 	m := matcher(t, identity.Identity{})
-	got := ids(m.Find(`see /Users/hanako/src and /home/runner/work and C:\Users\jiro\x and -Users-saburo-repo`))
+	got := ids(m.Find(`see /Users/hanako/src and /home/runner/work and /home/dependabot/dependabot-updater and C:\Users\jiro\x and -Users-saburo-repo`))
 	want := []string{"generic.home-path=hanako", "generic.home-path=jiro", "generic.home-path=saburo"}
 	if strings.Join(got, ",") != strings.Join(want, ",") {
 		t.Errorf("got %v want %v", got, want)
