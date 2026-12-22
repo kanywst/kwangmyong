@@ -55,7 +55,7 @@ secret scanner はそのまま使ってください。答えている問いが�
 kwangmyong scan [path]             # ファイル、ファイル名、commit と tag のメタデータ
 kwangmyong scan --history [path]   # 加えて、まだ辿れる削除済み blob すべて
 kwangmyong scan --staged           # 次の commit で増える分だけ
-kwangmyong github <owner>[/repo]   # issue、PR、コメント、レビュー、release、discussion、wiki、gist
+kwangmyong github <owner>[/repo]   # issue、PR、コメント、レビュー、release、discussion、wiki、Actions のログ、gist
 kwangmyong plan [path]             # git filter-repo の入力とチェックリスト
 kwangmyong identity                # 何を探すか (マスク済み)
 kwangmyong init                    # プロファイルを書く
@@ -130,7 +130,7 @@ values = ["^example$"]
 
 ## GitHub
 
-`kwangmyong github` は `GH_TOKEN`、`GITHUB_TOKEN`、`gh auth token` の順に token を読みます。fork は `--forks` を付けない限り飛ばします。レビュー本文は PR ごとに 1 リクエストかかるので、`--reviews=false` で省けます。Discussions はコメントと返信まで、有効になっているリポジトリだけ GraphQL で読みます。`--discussions=false` で省けます。Discussions を読めない token のときは、0 件と報告せずに止まります。wiki が有効なリポジトリは wiki を clone して `scan --history` と同じように読みます (ページ本文、ページ名、commit metadata、履歴に残る古い版や削除したページ)。`--wikis=false` で省けます。ページが 1 つもない wiki と、token で読めない private の wiki は、GitHub がどちらも 404 を返すので、どちらも飛ばします。
+`kwangmyong github` は `GH_TOKEN`、`GITHUB_TOKEN`、`gh auth token` の順に token を読みます。fork は `--forks` を付けない限り飛ばします。レビュー本文は PR ごとに 1 リクエストかかるので、`--reviews=false` で省けます。Discussions はコメントと返信まで、有効になっているリポジトリだけ GraphQL で読みます。`--discussions=false` で省けます。Discussions を読めない token のときは、0 件と報告せずに止まります。wiki が有効なリポジトリは wiki を clone して `scan --history` と同じように読みます (ページ本文、ページ名、commit metadata、履歴に残る古い版や削除したページ)。`--wikis=false` で省けます。ページが 1 つもない wiki と、token で読めない private の wiki は、GitHub がどちらも 404 を返すので、どちらも飛ばします。各リポジトリの直近 10 件の workflow run のログも読みます (`--logs=N` で件数を変えられ、`--logs=0` で省けます)。job ごとの全体ログを 1 回ずつ読み、保存期間が切れたログは飛ばします。Actions を読めない token のときは止まります。
 
 ## 履歴の書き換え
 
@@ -270,7 +270,7 @@ v0.4.0 より前の release は `0-draft/kwangmyong` から出ていたので、
 
 ## 対象外
 
-- Actions のログと artifact
+- Actions の artifact
 
 ## ライセンス
 

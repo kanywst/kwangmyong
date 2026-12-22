@@ -67,6 +67,7 @@ const (
 	KindRemote
 	KindIdentity
 	KindWiki
+	KindLogs
 )
 
 // KindOf classifies a finding by what fixing it takes.
@@ -113,6 +114,8 @@ func Fix(k Kind, target string) string {
 		return "Commit as your GitHub noreply address and a public handle."
 	case KindWiki:
 		return "A wiki keeps every revision, so editing the page is not enough: clone <repo>.wiki.git, rewrite it with git filter-repo and force-push."
+	case KindLogs:
+		return "A log cannot be edited: delete the run's logs from its page on GitHub, or the whole run with gh run delete <id>. Change the step that printed it, or the next run writes it again."
 	}
 	return ""
 }

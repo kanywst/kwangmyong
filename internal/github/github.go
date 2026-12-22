@@ -1,5 +1,5 @@
 // Package github scans issues, pull requests, comments, reviews, releases,
-// discussions, wikis, gists and repository metadata, and checks former
+// discussions, wikis, Actions logs, gists and repository metadata, and checks former
 // usernames.
 package github
 
@@ -83,6 +83,9 @@ func isStatus(err error, codes ...int) bool {
 	return false
 }
 
+// maxBody caps one response; a longer one is cut there.
+const maxBody = 64 << 20
+
 var linkNext = regexp.MustCompile(`<([^>]+)>;\s*rel="next"`)
 
 func (c *Client) get(ctx context.Context, pathOrURL string) ([]byte, string, error) {
@@ -126,7 +129,7 @@ func (c *Client) do(ctx context.Context, method, u string, payload []byte, retry
 		if err != nil {
 			return nil, nil, err
 		}
-		body, err := io.ReadAll(io.LimitReader(resp.Body, 64<<20))
+		body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody))
 		_ = resp.Body.Close()
 		if err != nil {
 			return nil, nil, err
@@ -207,6 +210,7 @@ type Options struct {
 	Discussions     bool     // GraphQL; only repositories with discussions enabled
 	Wikis           bool     // git clone of each wiki that is turned on
 	Gists           bool     // the owner's gists (secret ones too when it is you)
+	Logs            int      // logs of this many most recent workflow runs per repository
 	Handles         []string // former usernames to check for takeover
 	Concurrency     int
 	Progress        func(done, total int) // called after each repository
@@ -433,6 +437,11 @@ func (s *Scanner) repo(ctx context.Context, r repo, opt Options) error {
 	}
 	if opt.Wikis && r.HasWiki {
 		if err := s.wiki(ctx, r.FullName); err != nil && !errors.Is(err, errNoWiki) {
+			return err
+		}
+	}
+	if opt.Logs > 0 {
+		if err := s.logs(ctx, r.FullName, opt.Logs); err != nil && !isStatus(err, http.StatusNotFound, http.StatusGone) {
 			return err
 		}
 	}
