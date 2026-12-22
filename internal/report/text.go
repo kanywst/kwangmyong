@@ -122,6 +122,7 @@ const (
 	fixRemote             // lives on GitHub or in a command
 	fixIdent              // the identity git will commit with
 	fixWiki               // on GitHub, but in the wiki's git history
+	fixLogs               // in a workflow run's logs
 	nFix
 )
 
@@ -137,6 +138,9 @@ func fixOf(f scan.Finding) fix {
 	}
 	if strings.HasPrefix(f.Field, "wiki.") {
 		return fixWiki
+	}
+	if strings.HasPrefix(f.Field, "actions.") {
+		return fixLogs
 	}
 	return fixRemote
 }
@@ -456,6 +460,9 @@ func (s Style) verdict(b *strings.Builder, fs []scan.Finding, places int, meta M
 		if n := byFix[fixWiki]; n > 0 {
 			parts = append(parts, fmt.Sprintf("%d in GitHub wikis", n))
 		}
+		if n := byFix[fixLogs]; n > 0 {
+			parts = append(parts, fmt.Sprintf("%d in Actions logs", n))
+		}
 		if n := byFix[fixIdent]; n > 0 {
 			parts = append(parts, fmt.Sprintf("%d in the identity you commit with", n))
 		}
@@ -541,6 +548,8 @@ func hint(byFix [nFix]int, target string) string {
 		return "fix the lines above · kwangmyong hook pre-commit guards the next one"
 	case byFix[fixWiki] > 0:
 		return "a wiki keeps every revision · clone <repo>.wiki.git, rewrite it with git filter-repo and force-push"
+	case byFix[fixLogs] > 0:
+		return "a log cannot be edited · delete the run's logs on its page, or gh run delete <id>"
 	case byFix[fixRemote] > 0:
 		return "edit or delete those on GitHub · a history rewrite does not reach them"
 	}

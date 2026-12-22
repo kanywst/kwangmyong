@@ -245,6 +245,17 @@ func TestWikiFindingsNeedARewrite(t *testing.T) {
 	}
 }
 
+func TestActionsLogFindings(t *testing.T) {
+	f := scan.Finding{RuleID: "identity.email", Severity: "high", Surface: "github", Location: "acme/app run 30 0_build.txt", Field: "actions.log", Line: 2, Count: 1, Value: "taro@example.com", Redacted: rules.Redact("taro@example.com")}
+	if k := KindOf(f); k != KindLogs {
+		t.Fatalf("kind %d, want KindLogs", k)
+	}
+	out := renderMeta(t, []scan.Finding{f}, Meta{Target: "github.com/acme"}, Style{})
+	if !strings.Contains(out, "in Actions logs") || !strings.Contains(out, "gh run delete") || strings.Contains(out, "already out on GitHub") {
+		t.Errorf("a log line was treated as an issue body:\n%s", out)
+	}
+}
+
 func TestShortValuesDoNotEatWords(t *testing.T) {
 	fs := matchAll(t, identity.Identity{Logins: []string{"om"}}, scan.SurfaceFile, "a", "cd /Users/om/src # commit from home")
 	if len(fs) == 0 {
