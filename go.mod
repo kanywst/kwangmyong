@@ -2,6 +2,8 @@ module github.com/kanywst/kwangmyong
 
 go 1.26.0
 
+toolchain go1.27.5
+
 require (
 	charm.land/bubbletea/v2 v2.4.1
 	github.com/BurntSushi/toml v1.6.0
