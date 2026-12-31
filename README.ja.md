@@ -4,7 +4,7 @@
 
 [English](README.md) | 日本語
 
-kwangmyong は、git リポジトリに残った自分の身元を探すツールです。名前、ログイン名、メールアドレス、ホスト名、ホームディレクトリのパスを、ファイル、履歴、commit のメタデータ、GitHub 上から見つけます。
+kwangmyong (クァンミョン。朝鮮語の 광명、「光明」) は、git リポジトリに残った自分の身元を探すツールです。名前、ログイン名、メールアドレス、ホスト名、ホームディレクトリのパスを、ファイル、履歴、commit のメタデータ、GitHub 上から見つけます。
 
 ![架空の開発者のホームパス、ホスト名、名前、Claude Code のセッションリンクが入ったリポジトリで、gitleaks は何も見つけず、kwangmyong の対話画面が 6 件をたどり、Claude Code の hook が gh pr create を止め、きれいなリポジトリは TARGET DARK になる](docs/demo/demo.gif)
 

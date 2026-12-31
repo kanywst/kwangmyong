@@ -4,7 +4,7 @@
 
 English | [日本語](README.ja.md)
 
-kwangmyong finds your own identity in git repositories: your name, login, email, hostname and home paths. It looks in files, history, commit metadata and on GitHub.
+kwangmyong (광명, "kwang-myong", Korean for "light") finds your own identity in git repositories: your name, login, email, hostname and home paths. It looks in files, history, commit metadata and on GitHub.
 
 ![gitleaks finds nothing in a repo full of a made-up developer's home paths, hostname, name and a Claude Code session link; kwangmyong's interactive view walks all six, its Claude Code hook blocks a gh pr create, and a clean repo comes back TARGET DARK](docs/demo/demo.gif)
 
