@@ -1,4 +1,4 @@
-<img src="docs/logo.png" width="160" alt="kwangmyong: 虫眼鏡で身分証をのぞき込む泥棒">
+<img src="docs/logo.png" width="150" alt="kwangmyong: 虫眼鏡で身分証をのぞき込む泥棒" align="right">
 
 # kwangmyong
 

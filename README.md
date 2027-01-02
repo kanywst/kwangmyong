@@ -1,4 +1,4 @@
-<img src="docs/logo.png" width="160" alt="kwangmyong: a cartoon burglar holding a magnifying glass over an ID card">
+<img src="docs/logo.png" width="150" alt="kwangmyong: a cartoon burglar holding a magnifying glass over an ID card" align="right">
 
 # kwangmyong
 
